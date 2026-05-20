@@ -29,6 +29,14 @@ A distributed platform for orchestrating autonomous AI agents in enterprise envi
 - **Enterprise Security** — RBAC, audit logging, secrets management
 - **Multi-Cloud Support** — AWS, GCP, Azure, and on-premise deployments
 - **Observability** — Distributed tracing, metrics, and structured logging
+
+## Metrics label policy
+
+Metrics labels are validated before emission to keep rollout-safe cardinality.
+
+- Allowed `task_event` values: `created`, `queued`, `started`, `completed`, `failed`
+- Allowed `worker_event` values: `registered`, `assigned`, `busy`, `idle`, `retired`
+- Unbounded labels such as `task_id`, `worker_id`, `request_id`, `trace_id`, and `span_id` are blocked unless a rollout exception is explicitly approved
 - **Plugin Architecture** — Extensible via custom plugins and middleware
 
 ## Quick Start

@@ -2,35 +2,128 @@
 
 import time
 from collections import defaultdict
-from typing import Dict, List
-from threading import Lock
+from threading import RLock
+from typing import Dict, List, Mapping, Optional
+
+ALLOWED_LABEL_VALUES = {
+    "task_event": {"created", "queued", "started", "completed", "failed"},
+    "worker_event": {"registered", "assigned", "busy", "idle", "retired"},
+}
+
+UNBOUNDED_LABELS = {
+    "task_id",
+    "worker_id",
+    "request_id",
+    "trace_id",
+    "span_id",
+}
 
 
 class MetricsCollector:
     def __init__(self):
-        self._lock = Lock()
+        self._lock = RLock()
         self._counters: Dict[str, int] = defaultdict(int)
         self._gauges: Dict[str, float] = {}
         self._histograms: Dict[str, List[float]] = defaultdict(list)
         self._timers: Dict[str, float] = {}
 
-    def increment(self, metric: str, value: int = 1) -> None:
+    def validate_labels(
+        self,
+        metric: str,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> None:
+        if approved_exception:
+            return
+
+        for label_name in (labels or {}):
+            if label_name in UNBOUNDED_LABELS:
+                raise ValueError(
+                    f"Metric '{metric}' uses unbounded label '{label_name}'"
+                )
+            if label_name not in ALLOWED_LABEL_VALUES:
+                raise ValueError(
+                    f"Metric '{metric}' uses unapproved label '{label_name}'"
+                )
+
+        for label_name, label_value in (labels or {}).items():
+            allowed_values = ALLOWED_LABEL_VALUES.get(label_name)
+            if allowed_values and label_value not in allowed_values:
+                raise ValueError(
+                    f"Metric '{metric}' uses invalid value "
+                    f"'{label_value}' for label '{label_name}'"
+                )
+
+    def increment(
+        self,
+        metric: str,
+        value: int = 1,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> None:
+        self.validate_labels(
+            metric,
+            labels=labels,
+            approved_exception=approved_exception,
+        )
         with self._lock:
             self._counters[metric] += value
 
-    def gauge(self, metric: str, value: float) -> None:
+    def gauge(
+        self,
+        metric: str,
+        value: float,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> None:
+        self.validate_labels(
+            metric,
+            labels=labels,
+            approved_exception=approved_exception,
+        )
         with self._lock:
             self._gauges[metric] = value
 
-    def observe(self, metric: str, value: float) -> None:
+    def observe(
+        self,
+        metric: str,
+        value: float,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> None:
+        self.validate_labels(
+            metric,
+            labels=labels,
+            approved_exception=approved_exception,
+        )
         with self._lock:
             self._histograms[metric].append(value)
 
-    def start_timer(self, metric: str) -> None:
+    def start_timer(
+        self,
+        metric: str,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> None:
+        self.validate_labels(
+            metric,
+            labels=labels,
+            approved_exception=approved_exception,
+        )
         with self._lock:
             self._timers[metric] = time.time()
 
-    def stop_timer(self, metric: str) -> float:
+    def stop_timer(
+        self,
+        metric: str,
+        labels: Optional[Mapping[str, str]] = None,
+        approved_exception: bool = False,
+    ) -> float:
+        self.validate_labels(
+            metric,
+            labels=labels,
+            approved_exception=approved_exception,
+        )
         with self._lock:
             if metric in self._timers:
                 duration = time.time() - self._timers.pop(metric)
@@ -43,8 +136,14 @@ class MetricsCollector:
             return {
                 "counters": dict(self._counters),
                 "gauges": dict(self._gauges),
-                "histograms": {k: {"count": len(v), "sum": sum(v), "avg": sum(v) / len(v) if v else 0}
-                               for k, v in self._histograms.items()},
+                "histograms": {
+                    k: {
+                        "count": len(v),
+                        "sum": sum(v),
+                        "avg": sum(v) / len(v) if v else 0,
+                    }
+                    for k, v in self._histograms.items()
+                },
             }
 
 

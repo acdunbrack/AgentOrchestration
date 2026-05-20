@@ -31,6 +31,30 @@ class TestMetricsCollector:
         duration = self.metrics.stop_timer("operation")
         assert duration > 0.005
 
+    def test_validate_allowed_label_values(self):
+        self.metrics.increment(
+            "task.events",
+            labels={"task_event": "completed"},
+        )
+        snapshot = self.metrics.snapshot()
+        assert snapshot["counters"]["task.events"] == 1
+
+    def test_block_unbounded_labels_without_exception(self):
+        with pytest.raises(ValueError, match="unbounded label 'task_id'"):
+            self.metrics.increment(
+                "task.events",
+                labels={"task_id": "abc-123"},
+            )
+
+    def test_allow_unbounded_labels_with_approved_exception(self):
+        self.metrics.increment(
+            "task.events",
+            labels={"task_id": "abc-123"},
+            approved_exception=True,
+        )
+        snapshot = self.metrics.snapshot()
+        assert snapshot["counters"]["task.events"] == 1
+
 # 2019-07-16T09:29:21 update
 
 # 2019-09-09T13:35:42 update
