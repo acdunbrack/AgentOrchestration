@@ -55,6 +55,10 @@ Full documentation at [docs.agent-orchestrator.io](https://docs.agent-orchestrat
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
 
+## Runtime compose policy
+
+Sidecar services in `infra/docker-compose.yml` run with `read_only: true` and only mount writable tmpfs paths for `/tmp` and `/var/tmp`.
+
 ## Security
 
 Report vulnerabilities via our [bug bounty program](SECURITY.md).

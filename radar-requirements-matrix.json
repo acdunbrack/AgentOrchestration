@@ -1,0 +1,28 @@
+{
+  "requirements": [
+    "Sidecar services start with read-only root filesystems.",
+    "Required writable paths are explicitly documented.",
+    "CI or compose validation rejects sidecars without read-only settings."
+  ],
+  "changed_files": [
+    "infra/docker-compose.yml",
+    "tests/test_compose_sidecars.py",
+    "README.md",
+    "src/common/metrics.py"
+  ],
+  "validation_commands": [
+    "uv sync",
+    "uv run pytest tests/test_compose_sidecars.py -q",
+    "uv run pytest tests/test_metrics.py -q",
+    "uv run pytest tests/test_metrics.py tests/test_compose_sidecars.py -q",
+    "uv run flake8 src/common/metrics.py tests/test_compose_sidecars.py"
+  ],
+  "evidence": [
+    "Compose file now sets read_only: true for metrics-sidecar and log-sidecar and only mounts tmpfs for /tmp and /var/tmp.",
+    "README documents the writable tmpfs paths for sidecars.",
+    "Validation test asserts every sidecar service in infra/docker-compose.yml has read_only enabled and explicit tmpfs mounts.",
+    "Focused pytest and flake8 on changed files passed."
+  ],
+  "submission_ready": true,
+  "blockers": []
+}

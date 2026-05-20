@@ -1,0 +1,25 @@
+services:
+  agent-worker:
+    image: ghcr.io/orchestration-agent/agent-worker:latest
+    command: ["ao", "worker", "run"]
+    depends_on:
+      - metrics-sidecar
+      - log-sidecar
+
+  metrics-sidecar:
+    image: ghcr.io/orchestration-agent/agent-observability:latest
+    command: ["ao", "sidecar", "metrics"]
+    # Sidecars only need scratch space for runtime temp files.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/tmp
+
+  log-sidecar:
+    image: ghcr.io/orchestration-agent/agent-observability:latest
+    command: ["ao", "sidecar", "logs"]
+    # Sidecars only need scratch space for runtime temp files.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/tmp
