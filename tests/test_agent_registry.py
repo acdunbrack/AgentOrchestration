@@ -1,4 +1,3 @@
-import pytest
 from src.agent.registry import AgentRegistry, AgentStatus
 
 
@@ -39,6 +38,25 @@ class TestAgentRegistry:
         assert self.registry.update_status(agent_id, AgentStatus.RUNNING)
         agent = self.registry.get(agent_id)
         assert agent["status"] == "running"
+
+    def test_rejects_stale_status_transition(self):
+        agent_id = self.registry.register("test-agent", "worker.processor")
+        assert self.registry.update_status(agent_id, AgentStatus.RUNNING)
+
+        agent = self.registry.get(agent_id)
+        running_revision = agent["revision"]
+
+        assert self.registry.update_status(agent_id, AgentStatus.FAILED)
+
+        assert not self.registry.update_status(
+            agent_id,
+            AgentStatus.PAUSED,
+            expected_status=AgentStatus.RUNNING,
+            expected_revision=running_revision,
+        )
+
+        agent = self.registry.get(agent_id)
+        assert agent["status"] == "failed"
 
     def test_delete_agent(self):
         agent_id = self.registry.register("test-agent", "worker.processor")

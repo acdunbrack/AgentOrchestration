@@ -1,10 +1,13 @@
 """Agent Registry — Manages agent lifecycle and metadata."""
 
-import json
+import logging
 import time
 import uuid
 from enum import Enum
 from typing import Any, Dict, List, Optional
+
+
+logger = logging.getLogger(__name__)
 
 
 class AgentStatus(Enum):
@@ -22,7 +25,12 @@ class AgentRegistry:
         self._agents: Dict[str, Dict[str, Any]] = {}
         self._index: Dict[str, List[str]] = {}
 
-    def register(self, name: str, agent_type: str, config: Optional[Dict] = None) -> str:
+    def register(
+        self,
+        name: str,
+        agent_type: str,
+        config: Optional[Dict] = None,
+    ) -> str:
         agent_id = str(uuid.uuid4())
         timestamp = time.time()
         self._agents[agent_id] = {
@@ -33,6 +41,7 @@ class AgentRegistry:
             "config": config or {},
             "created_at": timestamp,
             "updated_at": timestamp,
+            "revision": 0,
             "version": "1.0.0",
             "metrics": {"tasks_completed": 0, "errors": 0, "uptime": 0},
         }
@@ -45,7 +54,11 @@ class AgentRegistry:
     def get(self, agent_id: str) -> Optional[Dict[str, Any]]:
         return self._agents.get(agent_id)
 
-    def list(self, status: Optional[AgentStatus] = None, group: Optional[str] = None) -> List[Dict[str, Any]]:
+    def list(
+        self,
+        status: Optional[AgentStatus] = None,
+        group: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         agents = self._agents.values()
         if status:
             agents = [a for a in agents if a["status"] == status.value]
@@ -54,11 +67,38 @@ class AgentRegistry:
             agents = [a for a in agents if a["id"] in agent_ids]
         return list(agents)
 
-    def update_status(self, agent_id: str, status: AgentStatus) -> bool:
+    def update_status(
+        self,
+        agent_id: str,
+        status: AgentStatus,
+        expected_status: Optional[AgentStatus] = None,
+        expected_revision: Optional[int] = None,
+    ) -> bool:
         if agent_id not in self._agents:
             return False
-        self._agents[agent_id]["status"] = status.value
-        self._agents[agent_id]["updated_at"] = time.time()
+        agent = self._agents[agent_id]
+        if expected_status and agent["status"] != expected_status.value:
+            logger.warning(
+                "Rejected stale agent status transition: %s -> %s",
+                agent["status"],
+                status.value,
+                extra={"agent_id": agent_id},
+            )
+            return False
+        if (
+            expected_revision is not None
+            and agent["revision"] != expected_revision
+        ):
+            logger.warning(
+                "Rejected stale agent status transition: revision %s != %s",
+                agent["revision"],
+                expected_revision,
+                extra={"agent_id": agent_id},
+            )
+            return False
+        agent["status"] = status.value
+        agent["updated_at"] = time.time()
+        agent["revision"] += 1
         return True
 
     def delete(self, agent_id: str) -> bool:
@@ -72,6 +112,7 @@ class AgentRegistry:
 
     def count(self) -> int:
         return len(self._agents)
+
 
 # 2019-01-29T11:24:49 update
 

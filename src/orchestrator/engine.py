@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List
 
 from src.agent import AgentRegistry, AgentStatus
 from src.orchestrator.scheduler import TaskScheduler
@@ -55,12 +55,27 @@ class OrchestrationEngine:
             if not agent:
                 raise ValueError(f"Agent {agent_id} not found")
 
-            self.registry.update_status(agent_id, AgentStatus.RUNNING)
+            if not self.registry.update_status(agent_id, AgentStatus.RUNNING):
+                raise RuntimeError(
+                    f"Failed to transition agent {agent_id} to running"
+                )
+            agent_revision = agent["revision"]
             result = await asyncio.wait_for(
                 self._run_agent_task(agent, task),
                 timeout=self.agent_timeout,
             )
-            self.registry.update_status(agent_id, AgentStatus.PAUSED)
+            if not self.registry.update_status(
+                agent_id,
+                AgentStatus.PAUSED,
+                expected_status=AgentStatus.RUNNING,
+                expected_revision=agent_revision,
+            ):
+                logger.warning(
+                    "Skipped stale completion transition for agent %s after"
+                    " task %s",
+                    agent_id,
+                    task_id,
+                )
 
             for hook in self._hooks["post_execute"]:
                 await hook(task, result)
@@ -82,7 +97,12 @@ class OrchestrationEngine:
         )
 
     def _execute_in_thread(self, agent: Dict, task: Dict) -> Any:
-        return {"status": "completed", "output": f"Task {task['id']} processed by {agent['name']}"}
+        return {
+            "status": "completed",
+            "output": (
+                f"Task {task['id']} processed by {agent['name']}"
+            ),
+        }
 
 # 2019-04-24T14:55:39 update
 
