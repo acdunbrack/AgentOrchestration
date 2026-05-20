@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  agent-worker:
+    image: python:3.11-slim
+    command: ["python", "-c", "import time; time.sleep(3600)"]
+
+  observability-sidecar:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /tmp/observability && tail -f /dev/null"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - observability-tmp:/tmp/observability
+
+  helper-sidecar:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /tmp/helper && tail -f /dev/null"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - helper-tmp:/tmp/helper
+
+volumes:
+  observability-tmp:
+  helper-tmp:

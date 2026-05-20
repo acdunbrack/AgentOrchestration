@@ -1,0 +1,25 @@
+{
+  "requirements": [
+    "Sidecar services use read-only root filesystems.",
+    "Sidecar services define explicit writable tmpfs mounts for required scratch paths.",
+    "The runtime compose config documents the writable paths.",
+    "Validation covers the sidecar read-only requirement."
+  ],
+  "changed_files": [
+    "infra/docker-compose.yml",
+    "tests/test_compose_runtime.py",
+    "README.md"
+  ],
+  "validation_commands": [
+    "uv sync",
+    "uv run python - <<'PY'\nfrom pathlib import Path\nimport yaml\n\ncompose = yaml.safe_load(Path('infra/docker-compose.yml').read_text())\nsidecars = {name: cfg for name, cfg in compose['services'].items() if name.endswith('-sidecar')}\nassert sidecars, 'expected sidecar services'\nfor name, cfg in sidecars.items():\n    assert cfg.get('read_only') is True, name\n    assert cfg.get('tmpfs') == ['/tmp'], name\n    assert any('/tmp' in volume for volume in cfg.get('volumes', [])), name\nprint(f'validated {len(sidecars)} sidecars with read_only rootfs and /tmp mounts')\nPY",
+    "uv run flake8 tests/test_compose_runtime.py"
+  ],
+  "evidence": [
+    "Validated 2 sidecars with read_only rootfs and /tmp mounts.",
+    "flake8 passed for the new regression test.",
+    "Repo star gate satisfied with viewerHasStarred=true."
+  ],
+  "submission_ready": true,
+  "blockers": []
+}

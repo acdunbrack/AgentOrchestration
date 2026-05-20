@@ -47,6 +47,10 @@ ao deploy examples/hello-agent.yaml
 ao status --watch
 ```
 
+## Runtime Compose
+
+The runtime compose config in [`infra/docker-compose.yml`](infra/docker-compose.yml) keeps sidecars on a read-only root filesystem and only grants writable mounts for `/tmp`-backed scratch space.
+
 ## Documentation
 
 Full documentation at [docs.agent-orchestrator.io](https://docs.agent-orchestrator.io)
