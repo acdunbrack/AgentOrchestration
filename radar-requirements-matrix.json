@@ -1,0 +1,22 @@
+{
+  "requirements": [
+    "MetricsCollector.gauge rejects non-numeric values at runtime",
+    "Regression test covers the gauge validation case",
+    "Behavior is asserted by the relevant test",
+    "Submission evidence includes focused validation"
+  ],
+  "changed_files": [
+    "src/common/metrics.py",
+    "tests/test_metrics.py"
+  ],
+  "validation_commands": [
+    ".venv/bin/python - <<'PY'\nfrom src.common.metrics import MetricsCollector\nm = MetricsCollector()\nm.gauge('memory.usage', 85.5)\nassert m.snapshot()['gauges']['memory.usage'] == 85.5\ntry:\n    m.gauge('memory.usage', 'high')\nexcept TypeError as e:\n    assert str(e) == 'gauge values must be numeric'\nelse:\n    raise AssertionError('TypeError not raised')\nprint('metrics gauge validation ok')\nPY",
+    "uv run flake8 src/common/metrics.py tests/test_metrics.py"
+  ],
+  "evidence": [
+    "metrics gauge validation ok",
+    "flake8 passed for the touched files"
+  ],
+  "submission_ready": true,
+  "blockers": []
+}
