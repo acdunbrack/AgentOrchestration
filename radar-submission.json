@@ -1,0 +1,11 @@
+{
+  "pr_url": "https://github.com/orchestration-agent/AgentOrchestration/pull/863",
+  "claim_url": null,
+  "platform_submission_url": "https://github.com/orchestration-agent/AgentOrchestration/pull/863",
+  "status": "submitted",
+  "evidence": [
+    "metrics gauge validation ok",
+    "uv run flake8 src/common/metrics.py tests/test_metrics.py",
+    "GitHub PR opened with issue #811 referenced in the body"
+  ]
+}
