@@ -1,0 +1,11 @@
+{
+  "pr_url": "https://github.com/orchestration-agent/AgentOrchestration/pull/860",
+  "claim_url": null,
+  "platform_submission_url": null,
+  "status": "submitted",
+  "evidence": [
+    "github issue #819 referenced in PR body",
+    "focused pytest validation passed",
+    "focused flake8 validation passed on changed files"
+  ]
+}
